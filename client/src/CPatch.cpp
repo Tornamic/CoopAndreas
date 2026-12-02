@@ -274,17 +274,14 @@ void FixCrashes()
     // looks like a solution to fix duplication of peds when creating at attractors (please)
     patch::SetFloat(0x86D26C, 10.0f);
 
-    // patch isAlreadyRunning, so we can run more than one game instance
-    if (GetModuleHandleA("SilentPatchSA.asi"))
-    {
-        patch::SetRaw(0x74872D, (void*)"\xE8\xAE\xE1\xFF\xFF\x85\xC0\x75\x0F", 9);
-        patch::PutRetn0(0x7468E0);
-    }
-    else
+    // patch isAlreadyRunning, so we can run more than one game instance.
+    // Only make IsAlreadyRunning() return 0 and leave its call site (0x74872D) untouched:
+    // SilentPatch hooks that call to run its delayed patches (incl. high-FPS fixes), and
+    // overwriting/NOPing it crashes the game or drops those fixes depending on load order.
+    patch::PutRetn0(0x7468E0);
+    if (!GetModuleHandleA("SilentPatchSA.asi"))
     {
         patch::SetUChar(0x406946, 0xDC);
-        patch::PutRetn0(0x7468E0);
-        patch::Nop(0x74872D, 9);
     }
 
     // allow vertical camera movement during a camera fade
